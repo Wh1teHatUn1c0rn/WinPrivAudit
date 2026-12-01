@@ -15,6 +15,11 @@ jobs:
       - name: PowerShell 7
         shell: pwsh
         run: .\tests\Run-Tests.ps1
+      - name: README demo still matches what the code prints
+        shell: powershell
+        run: |
+          $out = powershell -NoProfile -File docs\demo.ps1 | Out-String
+          if ($out -notmatch 'Done: 6 finding\(s\): 3 high, 2 medium, 1 low\.') { $out; exit 1 }
       - name: PSScriptAnalyzer (errors only)
         shell: pwsh
         run: |
