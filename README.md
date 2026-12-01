@@ -59,6 +59,15 @@ pwsh -File tests\Run-Tests.ps1           # PowerShell 7
 
 The 26 tests check the permission logic against real temporary folders with controlled ACLs: read-only, modify, deny-overrides-allow, and attribute-only. They also feed fake services, tasks, registry values and command output to every check, confirm secrets never reach the report, check the report's filtering, order and summary, and run the full audit on the machine. GitHub Actions runs them on Windows PowerShell 5.1 and PowerShell 7, with PSScriptAnalyzer.
 
+## Verifying a download
+
+Release files are built by GitHub Actions, which signs a record of how each one was built.
+To check that a file you downloaded came from this repository's CI, use the GitHub CLI:
+
+```bash
+gh attestation verify WinPrivAudit.ps1 --repo Wh1teHatUn1c0rn/WinPrivAudit
+```
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
