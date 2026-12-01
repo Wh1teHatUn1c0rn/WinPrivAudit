@@ -1,0 +1,52 @@
+# WinPrivAudit
+
+A read-only PowerShell audit of a Windows host for local privilege escalation paths: what the
+current user could abuse to become administrator or SYSTEM. One script, no modules needed.
+
+Only audit systems you own or are authorized to test. Nothing on the system is changed.
+
+## Checks
+
+| Check | Severity |
+|---|---|
+| Dangerous token privileges (SeImpersonate, SeBackup, SeRestore, SeDebug, SeTakeOwnership, SeLoadDriver, SeManageVolume...) | high |
+| Unquoted service paths, high only when a folder Windows tries is writable by you | high / low |
+| Writable service binaries | high |
+| Writable service registry keys (ImagePath hijack) | high |
+| AlwaysInstallElevated set in both HKLM and HKCU | high |
+| Autologon password in the registry (value never printed) | high |
+| Writable scheduled-task programs that run as SYSTEM or elevated | high |
+| Writable machine autorun programs | high |
+| Unattend files with passwords; secrets in PowerShell history (contents never printed) | high / medium |
+| Writable folders in the system PATH | medium |
+| Saved Windows credentials (`cmdkey`) | medium |
+| UAC disabled or silent elevation; remote UAC restrictions off | medium / low |
+| No update installed for over 60 days | medium |
+| LSASS not running as a protected process | low |
+
+**How "writable" is decided:** from the ACLs, using your user and group SIDs. Only rights that let you plant or replace a file count: write data, change permissions, take ownership, and generic write or full control. A deny entry overrides an allow.
+
+## Usage
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\WinPrivAudit.ps1                               # report low and above
+.\WinPrivAudit.ps1 -MinSeverity info -OutFile findings.json
+```
+
+Run it as the low-privileged user you are assessing; run elevated, it describes an administrator.
+
+The exit code is 1 when any high finding exists.
+
+## Tests
+
+```powershell
+powershell -File tests\Run-Tests.ps1     # Windows PowerShell 5.1
+pwsh -File tests\Run-Tests.ps1           # PowerShell 7
+```
+
+The 23 tests check the permission logic against real temporary folders with controlled ACLs: read-only, modify, deny-overrides-allow, and attribute-only. They also feed fake services, tasks, registry values and command output to every check, confirm secrets never reach the report, and run the full audit on the machine. GitHub Actions runs them on Windows PowerShell 5.1 and PowerShell 7, with PSScriptAnalyzer.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
