@@ -1,9 +1,19 @@
 # WinPrivAudit
 
+[![test](https://github.com/Wh1teHatUn1c0rn/WinPrivAudit/actions/workflows/test.yml/badge.svg)](https://github.com/Wh1teHatUn1c0rn/WinPrivAudit/actions/workflows/test.yml)
+[![release](https://img.shields.io/github/v/release/Wh1teHatUn1c0rn/WinPrivAudit)](https://github.com/Wh1teHatUn1c0rn/WinPrivAudit/releases/latest)
+[![powershell](https://img.shields.io/badge/PowerShell-5.1%20%7C%207-blue)](#usage)
+[![dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)](WinPrivAudit.ps1)
+[![license](https://img.shields.io/github/license/Wh1teHatUn1c0rn/WinPrivAudit)](LICENSE)
+
 A read-only PowerShell audit of a Windows host for local privilege escalation paths: what the
 current user could abuse to become administrator or SYSTEM. One script, no modules needed.
 
 Only audit systems you own or are authorized to test. Nothing on the system is changed.
+
+![WinPrivAudit report for a fictional lab workstation](docs/demo.svg)
+
+The image shows a made-up lab host, not a real machine: [`docs/demo.ps1`](docs/demo.ps1) feeds the real checks and report code with fixture data.
 
 ## Checks
 
@@ -28,6 +38,8 @@ Only audit systems you own or are authorized to test. Nothing on the system is c
 
 ## Usage
 
+Download `WinPrivAudit.ps1` from the [latest release](https://github.com/Wh1teHatUn1c0rn/WinPrivAudit/releases/latest), or clone the repository.
+
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 .\WinPrivAudit.ps1                               # report low and above
@@ -45,7 +57,7 @@ powershell -File tests\Run-Tests.ps1     # Windows PowerShell 5.1
 pwsh -File tests\Run-Tests.ps1           # PowerShell 7
 ```
 
-The 23 tests check the permission logic against real temporary folders with controlled ACLs: read-only, modify, deny-overrides-allow, and attribute-only. They also feed fake services, tasks, registry values and command output to every check, confirm secrets never reach the report, and run the full audit on the machine. GitHub Actions runs them on Windows PowerShell 5.1 and PowerShell 7, with PSScriptAnalyzer.
+The 26 tests check the permission logic against real temporary folders with controlled ACLs: read-only, modify, deny-overrides-allow, and attribute-only. They also feed fake services, tasks, registry values and command output to every check, confirm secrets never reach the report, check the report's filtering, order and summary, and run the full audit on the machine. GitHub Actions runs them on Windows PowerShell 5.1 and PowerShell 7, with PSScriptAnalyzer.
 
 ## License
 

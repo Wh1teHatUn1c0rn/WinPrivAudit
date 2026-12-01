@@ -288,19 +288,32 @@ function Invoke-WinPrivAudit {
     }
 }
 
-if ($MyInvocation.InvocationName -ne '.') {
-    $id = [Security.Principal.WindowsIdentity]::GetCurrent()
-    $admin = (New-Object Security.Principal.WindowsPrincipal $id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-    Write-Host "WinPrivAudit on $env:COMPUTERNAME as $($id.Name)$(if ($admin) { ' (elevated: results describe an administrator)' })"
-    $findings = @(Invoke-WinPrivAudit | Where-Object { $script:SeverityRank[$_.Severity] -le $script:SeverityRank[$MinSeverity] } |
+function Select-AuditFinding {
+    <# Keeps findings at or above MinSeverity, most severe first. #>
+    param([object[]]$Findings, [string]$MinSeverity = "low")
+    @($Findings | Where-Object { $_ -and $script:SeverityRank[$_.Severity] -le $script:SeverityRank[$MinSeverity] } |
         Sort-Object { $script:SeverityRank[$_.Severity] }, Check)
-    foreach ($f in $findings) {
+}
+
+function Write-AuditReport {
+    param([object[]]$Findings, [string]$Computer = $env:COMPUTERNAME,
+          [string]$User = [Security.Principal.WindowsIdentity]::GetCurrent().Name, [switch]$Elevated)
+    $Findings = @($Findings | Where-Object { $_ })
+    Write-Host "WinPrivAudit on $Computer as $User$(if ($Elevated) { ' (elevated: results describe an administrator)' })"
+    foreach ($f in $Findings) {
         Write-Host ("[{0,-6}] {1}: {2}" -f $f.Severity.ToUpper(), $f.Check, $f.Title)
         Write-Host "         $($f.Detail)"
         Write-Host "         Fix: $($f.Remediation)"
     }
-    $counts = $findings | Group-Object Severity | ForEach-Object { "$($_.Count) $($_.Name)" }
-    Write-Host "Done: $($findings.Count) finding(s)$(if ($counts) { ': ' + ($counts -join ', ') })."
+    $counts = $Findings | Group-Object Severity | ForEach-Object { "$($_.Count) $($_.Name)" }
+    Write-Host "Done: $($Findings.Count) finding(s)$(if ($counts) { ': ' + ($counts -join ', ') })."
+}
+
+if ($MyInvocation.InvocationName -ne '.') {
+    $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $admin = (New-Object Security.Principal.WindowsPrincipal $id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    $findings = @(Select-AuditFinding -Findings @(Invoke-WinPrivAudit) -MinSeverity $MinSeverity)
+    Write-AuditReport -Findings $findings -Elevated:$admin
     if ($OutFile) {
         $findings | ConvertTo-Json -Depth 4 | Out-File -FilePath $OutFile -Encoding utf8
         Write-Host "Saved to $OutFile"

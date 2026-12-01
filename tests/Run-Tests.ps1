@@ -139,6 +139,24 @@ Test "writable machine autorun" {
     Assert ($f.Count -eq 1)
 }
 
+# ---------------------------------------------------------------- report
+Test "findings are filtered by severity and sorted most severe first" {
+    $all = @((New-Finding "B" "low" "l"), (New-Finding "A" "info" "i"), (New-Finding "C" "high" "h"), (New-Finding "D" "medium" "m"))
+    $kept = @(Select-AuditFinding -Findings $all -MinSeverity "low")
+    Assert ((($kept.Severity) -join ',') -eq 'high,medium,low') "got: $(($kept.Severity) -join ',')"
+}
+Test "report prints each finding with its fix and a summary line" {
+    $f = @((New-Finding "UAC" "medium" "UAC is disabled" "EnableLUA=0" "Set EnableLUA to 1."))
+    $out = (Write-AuditReport -Findings $f -Computer "LAB-01" -User "LAB-01\tester" 6>&1 | Out-String)
+    Assert ($out -match 'WinPrivAudit on LAB-01 as LAB-01\\tester') "header: $out"
+    Assert ($out -match '\[MEDIUM\] UAC: UAC is disabled' -and $out -match 'Fix: Set EnableLUA to 1\.') "finding: $out"
+    Assert ($out -match 'Done: 1 finding\(s\): 1 medium\.') "summary: $out"
+}
+Test "clean report says zero findings" {
+    $out = (Write-AuditReport -Findings @(Select-AuditFinding -Findings @()) -Computer "LAB-01" -User "x" 6>&1 | Out-String)
+    Assert ($out -match 'Done: 0 finding\(s\)\.') "summary: $out"
+}
+
 # ---------------------------------------------------------------- the real thing, read-only
 Test "full audit runs on this machine without errors" {
     $f = @(Invoke-WinPrivAudit -WarningVariable warnings -WarningAction SilentlyContinue)
